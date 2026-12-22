@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=640 height=480></canvas><script>
+const T='GDHJZXRNQEBKMS2345789068abdeghkmÉÑÖÆ£€$&%@ßþ¥#§';const x=c.getContext('2d');x.fillStyle='#fff';x.textAlign='center';x.font='92px "DejaVu Sans Mono",monospace';
+[...T].slice(0,47).forEach((g,i)=>{const X=i%10*64,Y=Math.floor(i/10)*96;x.save();x.beginPath();x.rect(X,Y,64,96);x.clip();x.fillText(g,X+32,Y+78);x.restore()});
+x.lineWidth=8;x.strokeStyle='#fff';x.strokeRect(7*64+12,4*96+20,40,56);</script>

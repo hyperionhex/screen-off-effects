@@ -1,0 +1,24 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Screen-off animations</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#15171c;color:#e8eaf0;font:16px/1.5 system-ui,sans-serif;padding:24px}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 16px;color:#aab}
+#bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}button{font:inherit;color:inherit;background:#262a33;border:1px solid #3a4050;border-radius:8px;padding:6px 14px;cursor:pointer}button[aria-pressed=true]{background:#4b5bd6;border-color:#4b5bd6}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:20px}figure{margin:0;cursor:pointer}canvas{width:100%;border-radius:18px;border:3px solid #343947;background:#000;display:block;box-sizing:border-box}figcaption{text-align:center;margin-top:8px}</style>
+<h1>Screen-off effects</h1><p>Click a phone to replay it. "Slow motion" is only for looking closely.</p>
+<div id="bar"></div><div id="g"></div><pre id="err"></pre>
+<script>
+const FX=/*FX*/,VERT=/*VERT*/,sheet=location.hash==='#sheet',W=540,H=1200;
+function wall(){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.scale(2,2);const W0=W/2,H0=H/2,g=x.createLinearGradient(0,0,W0,H0);g.addColorStop(0,'#3b2f8f');g.addColorStop(.5,'#c2477f');g.addColorStop(1,'#f3a65a');x.fillStyle=g;x.fillRect(0,0,W0,H0);x.fillStyle='#fff';x.textAlign='center';x.font='300 58px sans-serif';x.fillText('10:24',W0/2,120);x.font='15px sans-serif';x.fillText('Wednesday, 23 December',W0/2,148);
+const k=['#4caf50','#2196f3','#ff5252','#ffc107','#7e57c2','#26c6da','#fff','#ff7043'];for(let i=0;i<16;i++){x.fillStyle=k[i%8];x.beginPath();x.arc(42+(i%4)*62,330+Math.floor(i/4)*66,21,0,7);x.fill()}return c}
+const pic=wall(),err=document.getElementById('err');let dur=300;
+function make(name,src){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const gl=cv.getContext('webgl',{preserveDrawingBuffer:true});if(!gl){err.textContent='WebGL is off';return}
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))err.textContent+=name+': '+gl.getShaderInfoLog(o)+'\n';return o};
+const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VERT));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,src.replace(/#extension.*\n/,'').replace('samplerExternalOES','sampler2D')));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))err.textContent+=name+' link: '+gl.getProgramInfoLog(p)+'\n';gl.useProgram(p);
+for(const[n,d]of[['position',[-1,-1,1,-1,-1,1,1,1]],['uv',[0,0,1,0,0,1,1,1]]]){const b=gl.createBuffer(),l=gl.getAttribLocation(p,n);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0)}
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,pic);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+const u=n=>gl.getUniformLocation(p,n),I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];gl.uniformMatrix4fv(u('proj_matrix'),false,I);gl.uniformMatrix4fv(u('tex_matrix'),false,I);const o=u('opacity');gl.uniform1f(u('gamma'),1);
+return{cv,draw(v){const e=(1-Math.cos(Math.PI*v))/2;gl.uniform1f(o,1-e*e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}}
+const g=document.getElementById('g');
+if(sheet){g.style.gridTemplateColumns='repeat(8,130px)';g.style.gap='6px';document.body.style.padding='6px';for(const e of['h1','p','#bar'])document.querySelector(e).remove();for(const n in FX){const m=make(n,FX[n]);for(const v of[0,.15,.3,.45,.6,.75,.88,1]){m.draw(v);const i=document.createElement('canvas');i.width=W;i.height=H;i.getContext('2d').drawImage(m.cv,0,0);i.style.borderRadius=0;g.append(i)}}}
+else{const all=[];for(const n in FX){const m=make(n,FX[n]);if(!m)break;const f=document.createElement('figure'),c=document.createElement('figcaption');c.textContent=n.replace('-','. ').replace(/-/g,' ');f.append(m.cv,c);g.append(f);let id=0;const play=()=>{const me=++id,s=performance.now();(function t(q){if(me!==id)return;const v=Math.max(0,Math.min(1,(q-s)/dur));m.draw(v);if(v<1)requestAnimationFrame(t);else setTimeout(()=>{if(me===id)m.draw(0)},900)})(s)};m.draw(0);f.onclick=play;all.push(play)}
+const bar=document.getElementById('bar'),B=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>fn(b);bar.append(b);return b},S=[];B('Play all',()=>all.forEach(f=>f()));
+for(const[t,d]of[['0.3 s (0.75x)',300],['0.4 s (1x)',400],['0.6 s (1.5x)',600],['Slow motion',2500]]){const b=B(t,e=>{dur=d;S.forEach(z=>z.setAttribute('aria-pressed',z===e));all.forEach(f=>f())});S.push(b);b.setAttribute('aria-pressed',d===300)}setTimeout(()=>all.forEach(f=>f()),800)}
+</script>
